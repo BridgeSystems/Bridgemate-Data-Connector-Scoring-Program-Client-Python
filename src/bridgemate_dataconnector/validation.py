@@ -258,7 +258,15 @@ def validate_table_dto(dto: TableDTO) -> bool:
     if dto.table_number <= 0:
         messages.append(f"TableNumber ({dto.table_number}) must be greater than zero.")
 
-    rounds = dto.rounds or []
+    if dto.rounds is None:
+        # Every check below reads the rounds. Without them there is nothing more to say about the table.
+        messages.append(
+            f"Table '{_s(dto.section_letters)}{dto.table_number}' has no Rounds: the property is missing. "
+            f"A table without rounds must have an empty array."
+        )
+        dto.validation_messages = messages
+        return False
+    rounds = dto.rounds
     round_numbers = sorted(r.round_number for r in rounds)
     if round_numbers:
         if len(set(round_numbers)) != len(rounds):
@@ -401,6 +409,12 @@ def validate_section_update_dto(dto: SectionUpdateDTO) -> bool:
             messages.append("A deleted section cannot contain tables.")
         dto.validation_messages = messages
         return not messages
+    if dto.tables is None:
+        # An update is compared with the stored movement table by table: a missing array is not an empty one.
+        messages.append(
+            "Tables is missing. An update that is not a deletion must have its tables; "
+            "a section without tables must have an empty array."
+        )
     if dto.scoring_group_number <= 0:
         messages.append(
             f"ScoringGroupNumber ({dto.scoring_group_number}) must be greater than zero."
@@ -1046,6 +1060,11 @@ def validate_td_call_dto(dto: TdCallDTO) -> bool:
         messages.append(f"TableNumber ({dto.table_number}) must be greater than zero.")
     if dto.round_number <= 0:
         messages.append(f"RoundNumber ({dto.round_number}) must be greater than zero.")
+
+    if dto.hour < 0 or dto.hour > 23:
+        messages.append(f"Invalid Hour ({dto.hour}). Valid values are 0 to 23.")
+    if dto.minute < 0 or dto.minute > 59:
+        messages.append(f"Invalid Minute ({dto.minute}). Valid values are 0 to 59.")
 
     if dto.status <= 0 or dto.status > 4:
         messages.append(f"Invalide Status:({dto.status}). Valid values are 1,2,3 or 4.")
